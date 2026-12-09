@@ -47,7 +47,9 @@ class EventSender
 
 	EventSender(OkHttpClient http, Gson gson, DeathforgedConfig config, Consumer<Status> onStatusChange)
 	{
-		this.http = http;
+		// Derived from RuneLite's shared client (not a new one). Redirects are refused so a reply from the
+		// local address can never send events anywhere else.
+		this.http = http.newBuilder().followRedirects(false).followSslRedirects(false).build();
 		this.gson = gson;
 		this.config = config;
 		this.onStatusChange = onStatusChange;
@@ -150,7 +152,7 @@ class EventSender
 						requeue(batch);
 						setStatus(Status.BAD_TOKEN);
 					}
-					else if (res.code() >= 500 || res.code() == 403)
+					else if (res.code() >= 500 || res.code() == 403 || res.isRedirect())
 					{
 						requeue(batch);
 						setStatus(Status.UNREACHABLE);

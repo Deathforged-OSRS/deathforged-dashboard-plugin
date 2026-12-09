@@ -3,11 +3,14 @@ plugins {
 	id 'java'
 }
 
+// No mavenLocal(): old or unofficial RuneLite builds on this PC must never be picked up.
+// RuneLite artifacts come only from RuneLite's own repository; everything else only from Maven Central.
 repositories {
-	mavenLocal()
-	maven {
-		url = 'https://repo.runelite.net'
-		content {
+	exclusiveContent {
+		forRepository {
+			maven { url = 'https://repo.runelite.net' }
+		}
+		filter {
 			includeGroupByRegex('net\\.runelite.*')
 		}
 	}

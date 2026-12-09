@@ -32,9 +32,11 @@ RuneLite only loads development plugins in a client started **outside** the offi
 
 ### Logging in with a Jagex Account
 
-A development client can't use the Jagex Launcher's login directly. RuneLite documents an official workaround on its GitHub wiki, *"Using Jagex Accounts"*: you run RuneLite once from the Jagex Launcher with `--insecure-write-credentials`, which saves your launcher session to a file the development client reads.
+RuneLite's wiki page [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) (updated October 2026) describes the current method. You add your Jagex Account in the developer client's own Jagex sign-in panel, in the sidebar, and complete Jagex's login there. If you have an old `.runelite/credentials.properties` file from the earlier method, RuneLite recommends deleting it.
 
-That file holds your session tokens, so whether to do this is **your decision**. Follow RuneLite's own instructions; the dashboard and this plugin never read or handle those credentials. Accounts without a Jagex Account log in normally.
+You do this sign-in yourself. The dashboard and this plugin never read or handle your login.
+
+**Read [`docs/PLUGIN_AUDIT.md`](../docs/PLUGIN_AUDIT.md) before logging in to an account you care about.** Jagex hasn't published a statement covering privately built plugins.
 
 ### Everyday use without developer mode
 

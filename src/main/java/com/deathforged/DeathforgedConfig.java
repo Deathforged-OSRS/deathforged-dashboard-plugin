@@ -20,6 +20,9 @@ public interface DeathforgedConfig extends Config
 		keyName = "dashboardUrl",
 		name = "Dashboard address",
 		description = "Your local dashboard. Only addresses on this computer (127.0.0.1 / localhost) are accepted.",
+		warning = "This plugin sends your character name, XP, kill counts, valuable loot, quests, diaries, "
+			+ "combat achievements, collection log slots, deaths and in-combat status to the dashboard at this address. "
+			+ "Only addresses on this computer are accepted. Continue?",
 		section = connection,
 		position = 0
 	)
@@ -32,6 +35,9 @@ public interface DeathforgedConfig extends Config
 		keyName = "token",
 		name = "Plugin token",
 		description = "Copy from the dashboard: Settings → RuneLite integration → Plugin token",
+		warning = "Setting the token lets this plugin send your character name, XP, kill counts, valuable loot, quests, "
+			+ "diaries, combat achievements, collection log slots, deaths and in-combat status to your dashboard "
+			+ "on this computer. Nothing is sent anywhere else. Continue?",
 		secret = true,
 		section = connection,
 		position = 1
