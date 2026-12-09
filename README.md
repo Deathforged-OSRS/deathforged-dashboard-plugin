@@ -1,57 +1,76 @@
-# Deathforged Dashboard — RuneLite plugin
+# Deathforged Dashboard (RuneLite plugin)
 
-The plugin sends your gameplay events to **your own dashboard on this computer**. It refuses any address that isn't `127.0.0.1` or `localhost`.
+Sends your own progress to a progress dashboard running **on your own computer**: XP, kill counts, valuable drops, quests, diaries, combat achievements and more. It was made for the Deathforged progression dashboard, a local app for tracking an account and planning YouTube content around it.
 
-The plugin is read-only. It only observes what RuneLite already exposes, and never automates input, changes the game, or touches your login.
+The plugin is read-only:
 
-## What it sends
+* It only uses information RuneLite already gives every plugin.
+* It never clicks, types, moves, changes menus or draws anything in the game.
+* It never reads other players' chat or information about other players.
+* It never touches your login.
+* It only sends to addresses on your own computer (`127.0.0.1`, `localhost`, `::1`) and refuses any other address. Redirects are refused too.
 
-| Event | How it's detected |
+## What is sent
+
+| Data | Source |
 |---|---|
-| XP | RuneLite's stat-changed event (the full list on login, then changes; at most one per skill per tick) |
-| Boss, raid and minigame kill counts | The game's "Your … kill/completion count is: N" chat messages |
-| Clue scrolls and Guardians of the Rift | The "You have completed N hard Treasure Trails" and "Amount of rifts you have closed" chat messages |
-| Collection log slots | The "New item added to your collection log" chat message. The in-game *collection log notification* setting must be on. |
-| Combat achievements | The "Congratulations, you've completed a … combat task" chat message |
-| Valuable loot | RuneLite's loot event. Only drops worth at least the configured value (default 100k) are sent. |
-| Quests and quest points | RuneLite's quest states, checked about once a minute and sent only when something changes. RuneLite's quest list includes miniquests, so the totals do too. |
-| Achievement diaries | The game's diary completion values, checked about once a minute |
+| Your character name | To match the right account in the dashboard |
+| Skill XP | RuneLite's stat-changed event |
+| Boss, raid and minigame kill counts | Your own "Your … kill count is: N" game messages |
+| Clue scroll and Guardians of the Rift totals | Your own game messages |
+| Collection log slots | The game's "New item added to your collection log" message (the in-game collection log notification setting must be on) |
+| Combat achievements | The game's "you've completed a … combat task" message |
+| Valuable drops | RuneLite's loot event. Only drops worth at least the minimum you set (default 100k) are sent. |
+| Quests, quest points and achievement diaries | Checked about once a minute and sent only when they change |
 | Deaths, login and logout | RuneLite events |
-| In combat (for overlays) | A hitsplat on you or dealt by you in the last ~6 seconds |
+| In combat or not | Whether a hitsplat hit you or came from you in the last ~6 seconds. Used to hide a stream overlay during fights. |
 
-Events wait in memory while the dashboard is closed (up to 2,000) and are sent when it's back. Each event carries a unique ID, so the dashboard never counts one twice.
+Each type can be switched off in the plugin's settings. RuneLite asks you to confirm before the address or token is set.
 
-## Running it
+## Setup
 
-RuneLite only loads development plugins in a client started **outside** the official launcher (developer mode). Your normal RuneLite is not affected.
+1. Start your dashboard on this computer. Its default address is `http://127.0.0.1:4310`.
+2. In RuneLite, open **Configuration → Deathforged Dashboard**.
+3. Paste the plugin token from the dashboard (*Settings → RuneLite integration*).
+4. Log in. The game chat shows *"Deathforged: connected to your dashboard."* You can turn these notices off.
 
-1. Start the dashboard (`Deathforged Dashboard.bat`).
-2. Double-click **`Deathforged RuneLite (dev).bat`** in the project folder. The first start downloads RuneLite and Gradle and takes a few minutes.
-3. In that RuneLite window, open **Configuration → Deathforged Dashboard**. Paste the **Plugin token** from the dashboard: *Settings → RuneLite integration*.
-4. Log in. Within a few seconds the game chat says *"Deathforged: connected to your dashboard."*
+If the dashboard is closed, up to 2,000 events wait in memory and are sent when it's back. Each event has a unique ID, so nothing is counted twice.
 
-### Logging in with a Jagex Account
+## Event format (for anyone writing their own receiver)
 
-RuneLite's wiki page [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) (updated October 2026) describes the current method. You add your Jagex Account in the developer client's own Jagex sign-in panel, in the sidebar, and complete Jagex's login there. If you have an old `.runelite/credentials.properties` file from the earlier method, RuneLite recommends deleting it.
+The plugin posts every 3 seconds to `POST <address>/api/v1/integration/events` with `Authorization: Bearer <token>`, `X-Client: deathforged-runelite/<version>` and this body:
 
-You do this sign-in yourself. The dashboard and this plugin never read or handle your login.
-
-**Read [`docs/PLUGIN_AUDIT.md`](../docs/PLUGIN_AUDIT.md) before logging in to an account you care about.** Jagex hasn't published a statement covering privately built plugins.
-
-### Everyday use without developer mode
-
-The only supported way is to publish the plugin on the **RuneLite Plugin Hub**, which is reviewed by the RuneLite team. That requires a public GitHub repository for the plugin and a pull request to `runelite/plugin-hub`. It has not been done.
-
-## Building and testing
-
-```powershell
-cd runelite-plugin
-.\gradlew.bat build
+```json
+{ "events": [ { "schemaVersion": 1, "eventId": "<uuid>", "accountName": "<name>",
+                "timestamp": "<ISO-8601>", "type": "boss_kill",
+                "payload": { "boss": "Vorkath", "killCount": 51 } } ] }
 ```
 
-* `ChatParserTest` covers the chat-message parsing and the local-address restriction.
-* `DashboardEndToEndTest` sends one of every event type through the real sender to a running dashboard.
-  * It is skipped unless `DF_E2E_URL` and `DF_E2E_TOKEN` are set, and needs an account named `Plugin Test`.
-  * Use a throwaway dashboard: set `DF_DATA_DIR` to a temp folder and `DF_PORT=4311`.
+The available types and their payloads:
 
-Build setup follows the official template (`runelite/example-plugin`): Java 11 and the latest RuneLite release. The Gradle wrapper was generated from the official Gradle 8.10 distribution, checked against its published SHA-256.
+| Type | Payload |
+|---|---|
+| `xp_change` | `{skill, xp}` |
+| `boss_kill` | `{boss, killCount}` |
+| `activity_complete` | `{activity, count}` |
+| `collection_log` | `{item}` |
+| `combat_achievement` | `{task, tier}` |
+| `loot` | `{source, items[{name, itemId, quantity, gePrice}]}` |
+| `quest_list` | `{quests[{name, state}], questPoints}` |
+| `diary_list` | `{diaries[{area, tier, complete}]}` |
+| `death`, `session_start`, `session_end` | `{}` |
+| `player_state` | `{inCombat?, loggedIn?}` |
+
+How the plugin handles the response:
+
+* `401`: treated as a wrong token, and the events are kept.
+* Network errors, `403`, `5xx` and redirects: the events are kept and sent again later.
+* `200` and `400`: the batch counts as done.
+
+## Building
+
+See [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Licence
+
+BSD 2-Clause. See [LICENSE](LICENSE).
